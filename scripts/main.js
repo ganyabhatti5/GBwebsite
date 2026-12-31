@@ -1,5 +1,32 @@
 // GB Overseas FZ-LLC — Interactive Controls, Service Request Portal & AI Assistant
 (() => {
+  // Web3Forms submission helper (configured in scripts/assistant-config.js)
+  const formConfig = window.FORM_CONFIG || {};
+
+  const submitToWeb3Forms = async (payload) => {
+    if (!formConfig.endpoint || !formConfig.accessKey) {
+      throw new Error("Form endpoint is not configured.");
+    }
+    const response = await fetch(formConfig.endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        access_key: formConfig.accessKey,
+        from_name: formConfig.fromName || "GB Overseas Website",
+        botcheck: "",
+        ...payload,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.success === false) {
+      throw new Error(data.message || "Unable to send your request right now.");
+    }
+    return data;
+  };
+
   // Sticky header turns deep logo red when scrolled past the hero top
   const siteHeader = document.getElementById("site-header");
   if (siteHeader) {
@@ -80,7 +107,8 @@
   }
 
   if (pageContactForm && pageContactStatus) {
-    pageContactForm.addEventListener("submit", (e) => {
+    const contactSubmitBtn = pageContactForm.querySelector('button[type="submit"]');
+    pageContactForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!pageContactForm.checkValidity()) {
         pageContactStatus.textContent = "Please complete all required fields.";
@@ -89,11 +117,46 @@
         pageContactForm.reportValidity();
         return;
       }
+
+      const nameVal = document.getElementById("contact-name")?.value.trim() || "";
+      const emailVal = document.getElementById("contact-email")?.value.trim() || "";
+      const phoneVal = document.getElementById("contact-phone")?.value.trim() || "";
+      const reqVal = document.getElementById("contact-requirement")?.value.trim() || "";
+      const enquiryVal = document.getElementById("contact-enquiry")?.value || "General Enquiry";
+
+      const originalText = contactSubmitBtn?.textContent || "SUBMIT";
+      if (contactSubmitBtn) {
+        contactSubmitBtn.disabled = true;
+        contactSubmitBtn.textContent = "SENDING...";
+      }
       pageContactStatus.classList.remove("is-error");
-      pageContactStatus.textContent =
-        "Thank you! Your message has been received by GB Overseas FZ-LLC. Our team will be in touch shortly.";
+      pageContactStatus.textContent = "Sending your message...";
       pageContactStatus.hidden = false;
-      pageContactForm.reset();
+
+      try {
+        await submitToWeb3Forms({
+          subject: `New Contact Inquiry: ${enquiryVal} — ${nameVal}`,
+          name: nameVal,
+          email: emailVal,
+          phone: phoneVal,
+          service_type: enquiryVal,
+          message: reqVal,
+          replyto: emailVal,
+        });
+        pageContactStatus.classList.remove("is-error");
+        pageContactStatus.textContent =
+          "Thank you! Your message has been emailed to GB Overseas FZ-LLC. Our team will be in touch shortly.";
+        pageContactForm.reset();
+      } catch (err) {
+        pageContactStatus.classList.add("is-error");
+        pageContactStatus.textContent =
+          err?.message || "Could not send your message. Please try again or call us directly.";
+      } finally {
+        if (contactSubmitBtn) {
+          contactSubmitBtn.disabled = false;
+          contactSubmitBtn.textContent = originalText;
+        }
+      }
     });
   }
 
@@ -315,7 +378,8 @@
   }
 
   if (reqForm && reqConfirmation) {
-    reqForm.addEventListener("submit", (e) => {
+    const reqSubmitBtn = reqForm.querySelector('button[type="submit"]');
+    reqForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!reqForm.checkValidity()) {
         reqForm.reportValidity();
@@ -336,14 +400,51 @@
         notes: document.getElementById("req-notes")?.value.trim() || "",
         createdAt: new Date().toISOString(),
       };
-      const existing = loadRequests();
-      existing.unshift(entry);
-      saveRequests(existing);
-      updateRequestsBadge();
 
-      reqConfirmation.textContent = `Request ${ticketId} submitted for ${entry.serviceTitle}! Our GB Overseas FZ-LLC team will reach out shortly. View it anytime under "My Requests".`;
-      reqConfirmation.hidden = false;
-      reqForm.reset();
+      const originalText = reqSubmitBtn?.textContent || "SUBMIT REQUEST";
+      if (reqSubmitBtn) {
+        reqSubmitBtn.disabled = true;
+        reqSubmitBtn.textContent = "SENDING...";
+      }
+
+      try {
+        await submitToWeb3Forms({
+          subject: `Service Request ${ticketId}: ${entry.serviceTitle}`,
+          ticket_id: ticketId,
+          service: entry.serviceTitle,
+          request_type: entry.requestType,
+          preferred_time: entry.preferredTime || "Not specified",
+          name: entry.name,
+          phone: entry.phone,
+          email: entry.email,
+          replyto: entry.email,
+          message: entry.notes || "No additional details provided.",
+        });
+
+        const existing = loadRequests();
+        existing.unshift(entry);
+        saveRequests(existing);
+        updateRequestsBadge();
+
+        reqConfirmation.style.backgroundColor = "";
+        reqConfirmation.style.borderColor = "";
+        reqConfirmation.style.color = "";
+        reqConfirmation.textContent = `Request ${ticketId} submitted & emailed for ${entry.serviceTitle}! Our GB Overseas FZ-LLC team will reach out shortly. View it anytime under "My Requests".`;
+        reqConfirmation.hidden = false;
+        reqForm.reset();
+      } catch (err) {
+        reqConfirmation.style.backgroundColor = "#fef2f2";
+        reqConfirmation.style.borderColor = "#fecaca";
+        reqConfirmation.style.color = "#991b1b";
+        reqConfirmation.textContent =
+          err?.message || "Could not send your request. Please try again shortly.";
+        reqConfirmation.hidden = false;
+      } finally {
+        if (reqSubmitBtn) {
+          reqSubmitBtn.disabled = false;
+          reqSubmitBtn.textContent = originalText;
+        }
+      }
     });
   }
 
@@ -453,7 +554,7 @@
     scrollToBottom();
   };
 
-  const addSummaryCard = (data) => {
+  const addSummaryCard = (data, statusNote) => {
     if (!chatMessages) return;
     const card = document.createElement("div");
     card.className = "chat-summary-card";
@@ -479,11 +580,13 @@
 
     const note = document.createElement("div");
     note.style.marginTop = "6px";
-    note.textContent = `Our ${config.companyName || "team"} advisor will confirm shortly.`;
+    note.textContent =
+      statusNote || `Our ${config.companyName || "team"} advisor will confirm shortly.`;
     card.appendChild(note);
 
     chatMessages.appendChild(card);
     scrollToBottom();
+    return note;
   };
 
   const showTypingThen = (fn) => {
@@ -546,12 +649,31 @@
       bookingData = {};
       bookingStepIndex = 0;
       setPlaceholder();
-      showTypingThen(() => {
-        addSummaryCard(completed);
+      showTypingThen(async () => {
+        const noteEl = addSummaryCard(completed, "Sending request to our team...");
         addChips([
           { label: "All Services", query: "What services do you offer?" },
           { label: "Pricing & quotes", query: "Tell me about pricing and packages" },
         ]);
+
+        try {
+          await submitToWeb3Forms({
+            subject: `AI Assistant Consultation: ${completed.name} — ${completed.topic}`,
+            source: "AI Assistant Booking",
+            name: completed.name,
+            contact: completed.contact,
+            preferred_time: completed.time,
+            message: completed.topic,
+          });
+          if (noteEl) {
+            noteEl.textContent = `Sent! Our ${config.companyName || "team"} advisor will confirm shortly.`;
+          }
+        } catch {
+          if (noteEl) {
+            noteEl.textContent =
+              "Saved here, but couldn't send email automatically. Please use the Contact Us form below.";
+          }
+        }
       });
     }
   };

@@ -1,6 +1,16 @@
 /**
- * GB Overseas FZ-LLC — AI Assistant Configuration
- * -----------------------------------------------
+ * GB Overseas FZ-LLC — Web3Forms & AI Assistant Configuration
+ * -----------------------------------------------------------
+ * All website forms (Contact Us, Service Requests, AI Assistant Bookings)
+ * submit directly to your inbox via Web3Forms.
+ */
+window.FORM_CONFIG = {
+  endpoint: "https://api.web3forms.com/submit",
+  accessKey: "f31bec92-0508-43a5-a0d4-442d234366d1",
+  fromName: "GB Overseas Website",
+};
+
+/**
  * Update phone, email, hours, pricing notes, or replies anytime below.
  */
 window.ASSISTANT_CONFIG = {
