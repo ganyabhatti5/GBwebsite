@@ -22,7 +22,7 @@ window.ASSISTANT_CONFIG = {
   placeholder: "Ask about services, pricing, or booking...",
 
   contact: {
-    email: "info@gboverseas.ae",
+    email: "gboverseas27@gmail.com",
     phone: "+971 50 591 3777, +971 50 790 5333",
     hours: "Mon–Sat, 10:00 AM – 6:00 PM GST",
     location: "Ajman, Abu Dhabi, Dubai",
@@ -121,7 +121,7 @@ window.ASSISTANT_CONFIG = {
       id: "contact",
       keywords: ["contact", "email", "phone", "address", "office", "location", "where", "hours", "open", "ajman", "abu dhabi", "dubai", "rak", "ras al khaimah"],
       reply:
-        "Here's where to find **GB Overseas FZ-LLC**:\n\n• **Address:** Ajman, Abu Dhabi, Dubai\n• **Email:** info@gboverseas.ae\n• **Phone:** +971 50 591 3777, +971 50 790 5333\n• **Hours:** Mon–Sat, 10:00 AM – 6:00 PM GST",
+        "Here's where to find **GB Overseas FZ-LLC**:\n\n• **Address:** Ajman, Abu Dhabi, Dubai\n• **Email:** gboverseas27@gmail.com\n• **Phone:** +971 50 591 3777, +971 50 790 5333\n• **Hours:** Mon–Sat, 10:00 AM – 6:00 PM GST",
       actions: [
         { label: "Open contact form", action: "open_contact" },
         { label: "Book a consultation", action: "start_booking" },
